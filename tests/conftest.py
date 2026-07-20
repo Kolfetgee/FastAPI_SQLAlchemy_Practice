@@ -14,7 +14,7 @@ if str(ROOT_DIR) not in sys.path:
 os.environ["TESTING"] = "true"
 
 
-from src.db.session import async_session, engine
+from src.db.session import async_session, engine # noqa: E402
 
 
 async def reset_db() -> None:

@@ -1,9 +1,10 @@
 from celery import Celery
 
+from src.settings.settings import settings
 
 celery_app = Celery(
     "fastapi_p1",
-    broker="redis://localhost:6379/0",
-    backend="redis://localhost:6379/1",
+    broker=settings.celery_broker_url,
+    backend=settings.celery_result_backend,
     include=["src.tasks"]
 )
