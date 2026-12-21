@@ -15,14 +15,18 @@ os.environ["TESTING"] = "true"
 
 
 from src.db.session import async_session, engine
+from src.settings.settings import settings
 
 
 async def reset_db() -> None:
     await engine.dispose()
 
     async with async_session() as session:
+        actual = await session.scalar(text("SELECT current_database()"))
+        if not settings.testing or actual != settings.test_db_name or actual == settings.db_name:
+            raise RuntimeError("Refusing to reset a non-test database")
         await session.execute(
-            text("TRUNCATE TABLE projects, users RESTART IDENTITY CASCADE")
+            text("TRUNCATE TABLE projects, users RESTART IDENTITY")
         )
         await session.commit()
 

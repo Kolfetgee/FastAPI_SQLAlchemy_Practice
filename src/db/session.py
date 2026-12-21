@@ -6,7 +6,7 @@ from src.settings.settings import settings
 
 engine = create_async_engine(
     settings.database_url,
-    echo=True,
+    hide_parameters=True,
 )
 
 async_session = async_sessionmaker(
