@@ -1,3 +1,4 @@
+from sqlalchemy.engine import URL
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,10 +24,12 @@ class Settings(BaseSettings):
     def database_url(self) -> str:
         db_name = self.test_db_name if self.testing else self.db_name
 
-        return (
-            f"postgresql+asyncpg://{self.db_user}:{self.db_password}"
-            f"@{self.db_host}:{self.db_port}/{self.db_name}"
-        )
+        if self.testing and (not db_name.strip() or db_name == self.db_name):
+            raise ValueError("TEST_DB_NAME must identify a separate database")
+        return URL.create(
+            "postgresql+asyncpg", username=self.db_user, password=self.db_password,
+            host=self.db_host, port=self.db_port, database=db_name,
+        ).render_as_string(hide_password=False)
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

@@ -85,56 +85,32 @@ tests/
   test_user_repository.py
 ```
 
-## Переменные окружения
+## Изолированный запуск
 
-Создать файл `.env` на основе `.env.example`.
+Используйте только вымышленные данные. Учебная авторизация сравнивает пароли в открытом виде.
+Запускайте сервис локально. Для тестов создайте отдельную пустую базу и используйте роль
+без доступа к рабочим данным. Фикстура очищает таблицы `users` и `projects` до и после теста.
 
-Пример:
-
-```env
-POSTGRES_USER=fastapi_user
-POSTGRES_PASSWORD=fastapi_password
-POSTGRES_HOST=127.0.0.1
-POSTGRES_PORT=5432
-POSTGRES_DB=fastapi_sqlalchemy_db
-
-JWT_SECRET_KEY=secret
-JWT_ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-REFRESH_TOKEN_EXPIRE_MINUTES=10080
-```
-`DB_NAME` используется для основной базы данных.
-
-`TEST_DB_NAME` используется для тестовой базы данных.
-
-Во время запуска тестов `tests/conftest.py` выставляет:
-
-os.environ`["TESTING"]` = "true"
-
-Поэтому тесты работают с отдельной тестовой БД, а не с основной.
-
-## Установка зависимостей
+1. Установите Python 3.12 и uv. Выполните `uv sync --frozen`.
+2. Скопируйте `.env.example` в `.env`. Укажите свой локальный сервер, учётные данные и разные
+   `DB_NAME` и `TEST_DB_NAME`. Обе базы нужно создать заранее.
+3. Проверьте выбор базы без подключения командой `uv run python -m pytest -q checks`.
+4. Для приложения выполните `uv run alembic upgrade head`. Для тестовой базы выполните отдельно
 
 ```bash
-uv sync
-```
-
-## Применение миграций
-
-```bash
-uv run alembic upgrade head
-```
-
-Проверить текущую миграцию:
-
-```bash
-uv run alembic current
-```
-
-Для тестовой базы данных:
-```
 TESTING=true uv run alembic upgrade head
-````
+```
+
+В PowerShell установите флаг только на время миграции в новой сессии.
+
+```powershell
+$env:TESTING = 'true'
+try { uv run alembic upgrade head } finally { Remove-Item Env:TESTING }
+```
+
+5. Запустите `uv run python -m pytest -q`. Перед очисткой фикстура сверяет имя базы
+   с ответом PostgreSQL в той же транзакции. При несовпадении очистка прерывается.
+
 ## Запуск приложения
 
 ```bash
@@ -309,7 +285,7 @@ uv run pytest -q -m controllers
 
 Database / repository tests:
 
-- `tests/test_project_repository.py
+- `tests/test_project_repository.py`
   - создание и получение проекта;
   - обновление проекта;
   - удаление проекта.
@@ -353,22 +329,6 @@ Controller / integration tests:
   - Project not found cases;
   - запрет лишних полей при update.
 
-## Тестовая база данных
-
-Тесты используют отдельную PostgreSQL-базу:
-
-store_test_db
-
-Перед первым запуском тестов нужно применить миграции к тестовой базе:
-
-TESTING=true uv run alembic upgrade head
-
-`tests/conftest.py` автоматически очищает таблицы перед и после каждого теста:
-
-TRUNCATE TABLE projects, users RESTART IDENTITY CASCADE;
-
-Это позволяет запускать тесты независимо друг от друга.
-
 ## Примечания по реализации
 
 - `UserRepository` и `ProjectRepository` работают через `AsyncSession`.
@@ -381,13 +341,3 @@ TRUNCATE TABLE projects, users RESTART IDENTITY CASCADE;
   - database;
   - services;
   - controllers.
-
-## Статус
-
-Проект переведён на PostgreSQL и SQLAlchemy ORM.
-
-Основные user, auth и project flows проверены через pytest.
-
-Текущий результат тестов:
-
-36 passed
